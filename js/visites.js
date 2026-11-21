@@ -40,10 +40,10 @@ const Visites = (() => {
       { sel: '#listeClients', titre: 'Les dettes', texte: 'Touchez un client pour voir ce qu’il doit, <b>enregistrer un paiement</b> ou lui envoyer un rappel.' }
     ],
     rapports: [
-      { sel: '.periode-barre', titre: 'Choisir la période', texte: 'Touchez <b>Aujourd’hui</b> ou <b>Autre date</b>. Pour une période : touchez la date de début puis la date de fin.' },
-      { sel: '#plusVentes', titre: 'Les produits qui se vendent le plus', texte: 'Voyez vos meilleurs produits sur la période choisie.' },
+      { sel: '#chipsPeriode', titre: 'Choisir la période', texte: 'Touchez <b>Aujourd’hui</b> ou <b>Autre date</b>. Pour une période : touchez la date de début puis la date de fin.' },
+      { sel: '#topProduits', titre: 'Les produits qui se vendent le plus', texte: 'Voyez vos meilleurs produits sur la période choisie.' },
       { sel: '#btnPdf', titre: 'Créer un PDF', texte: 'Touchez ici pour créer le rapport en PDF et le partager (WhatsApp, e-mail…).' },
-      { titre: 'Lire le rapport', texte: 'En haut : le <b>chiffre d’affaires</b> (ce que vous avez vendu), les <b>dépenses</b> et le <b>bénéfice</b>. En dessous : le détail des ventes, que vous pouvez ouvrir une par une.' }
+      { sel: '.stats', titre: 'Lire le rapport', texte: 'En haut : le <b>chiffre d’affaires</b> (ce que vous avez vendu), les <b>dépenses</b> et le <b>bénéfice</b>. En dessous : le détail des ventes, que vous pouvez ouvrir une par une.' }
     ],
     plus: [
       { sel: '[data-aller="depenses"]', titre: 'Dépenses', texte: 'Notez le loyer, le transport, l’électricité, les salaires… pour connaître votre vrai bénéfice.' },
@@ -56,7 +56,7 @@ const Visites = (() => {
       { sel: '#bAjout', clic: true, titre: 'Créer une boutique', texte: 'Touchez <b>Ajouter une boutique</b>. Touchez « Suivant » : le formulaire s’ouvre pour vous le montrer.' },
       { sel: '#bNom', titre: 'Le nom de la boutique', texte: 'Écrivez le nom de la nouvelle boutique, par exemple « Boutique Marché ».' },
       { sel: '#bOk', titre: 'Enregistrer', texte: 'Touchez <b>Créer</b> pour finir. (Pendant cette visite rien n’est créé.)' },
-      { sel: '[data-ouvrir]', titre: 'Ouvrir une boutique', texte: 'Touchez <b>Ouvrir</b> sur une boutique pour travailler dedans : son stock, ses ventes et ses dettes sont séparés des autres.' }
+      { sel: '[data-ouvrir], .liste', titre: 'Ouvrir une boutique', texte: 'Touchez <b>Ouvrir</b> sur une boutique pour travailler dedans : son stock, ses ventes et ses dettes sont séparés des autres.' }
     ],
     depenses: [
       { sel: '#btnDep', clic: true, titre: 'Ajouter une dépense', texte: 'Touchez ce bouton pour noter une dépense. Touchez « Suivant » pour voir le formulaire.' },
@@ -67,14 +67,14 @@ const Visites = (() => {
     achats: [
       { sel: '#ongletsA', titre: 'Achats ou fournisseurs', texte: 'Passez de la liste de vos <b>achats</b> à celle de vos <b>fournisseurs</b>.' },
       { sel: '#btnAchat', titre: 'Nouvel achat', texte: 'Touchez ici quand vous recevez de la marchandise : choisissez le fournisseur, les produits et les quantités. Le stock augmente tout seul.' },
-      { sel: '#btnFour', titre: 'Nouveau fournisseur', texte: 'Ajoutez un fournisseur pour suivre ce que vous lui devez et ce que vous lui avez payé.' }
+      { sel: '#btnFour', avant: '#ongletsA button:nth-child(2)', titre: 'Nouveau fournisseur', texte: 'Ajoutez un fournisseur pour suivre ce que vous lui devez et ce que vous lui avez payé.' }
     ],
     import: [
-      { titre: 'Importer vos produits', texte: 'Au lieu de les taper un par un, <b>choisissez un fichier Excel ou CSV</b> qui contient vos produits (nom, prix, quantité).' },
-      { titre: 'Vérifier avant d’importer', texte: 'L’application vous montre ce qu’elle a compris. Corrigez si besoin, puis confirmez : les produits arrivent dans le stock.' }
+      { sel: '#iChoisir', titre: 'Importer vos produits', texte: 'Au lieu de les taper un par un, <b>choisissez un fichier Excel ou CSV</b> qui contient vos produits (nom, prix, quantité).' },
+      { sel: '#iDevise', titre: 'Vérifier avant d’importer', texte: 'L’application vous montre ce qu’elle a compris. Corrigez si besoin, puis confirmez : les produits arrivent dans le stock.' }
     ],
     audit: [
-      { titre: 'Le journal d’activité', texte: 'Il garde <b>qui a fait quoi, quand et dans quelle boutique</b> : ventes, suppressions, connexions. Utile pour surveiller vos vendeurs.' }
+      { sel: '.carte', titre: 'Le journal d’activité', texte: 'Il garde <b>qui a fait quoi, quand et dans quelle boutique</b> : ventes, suppressions, connexions. Utile pour surveiller vos vendeurs.' }
     ],
     reglages: [
       { sel: '#rNom', titre: 'Votre boutique', texte: 'Le nom et le téléphone de la boutique. Ils s’affichent sur les reçus.' },
@@ -90,8 +90,16 @@ const Visites = (() => {
     ],
     abonnement: [
       { sel: '#abDuree', titre: 'Choisir la durée', texte: 'Plus la durée est longue, plus vous économisez.' },
+      { sel: '[data-choisir]', clic: true, titre: 'Choisir un niveau', texte: 'Touchez le bouton du niveau voulu. Touchez « Suivant » : la fenêtre de paiement s’ouvre pour vous la montrer.' },
       { sel: '#abPayer', titre: 'Payer', texte: 'Touchez <b>Payer</b> : la page de paiement mobile money s’ouvre. Après le paiement vous revenez ici et le niveau s’active.' },
-      { titre: 'Ce que vous gardez', texte: 'Si vous dépassez les limites de votre niveau, rien n’est supprimé : les éléments en trop sont simplement <b>verrouillés</b> jusqu’au paiement.' }
+      { sel: '.ab-plan', titre: 'Ce que vous gardez', texte: 'Si vous dépassez les limites de votre niveau, rien n’est supprimé : les éléments en trop sont simplement <b>verrouillés</b> jusqu’au paiement.' }
+    ],
+    premier: [
+      { sel: '#btnAjout', clic: true, titre: 'Ajoutez votre premier produit', texte: 'Bienvenue ! Commençons par votre <b>premier produit</b>. Touchez le bouton vert <b>+</b>. Touchez « Suivant » : le formulaire s’ouvre pour vous le montrer.' },
+      { sel: '#fNom', titre: '1. Son nom', texte: 'Écrivez le nom du produit, par exemple « Sucre 1 kg ».' },
+      { sel: '#fVente', titre: '2. Son prix de vente', texte: 'Le prix auquel vous le vendez. Vous pouvez aussi noter le prix d’achat pour connaître votre bénéfice.' },
+      { sel: '#fStock', titre: '3. La quantité en stock', texte: 'Combien d’unités vous avez maintenant. Le stock baisse tout seul à chaque vente.' },
+      { sel: '#fOk', titre: '4. Enregistrer', texte: 'Touchez <b>Enregistrer</b> : le produit apparaît dans votre liste et vous pourrez le vendre. À vous de jouer !' }
     ],
     compte: [
       { sel: '#mcAncien', titre: 'Changer votre mot de passe', texte: 'Écrivez l’ancien mot de passe, puis le nouveau.' },
@@ -102,7 +110,7 @@ const Visites = (() => {
     caisse: 'Comment vendre', stock: 'Comment gérer le stock', dettes: 'Comment suivre les dettes', rapports: 'Comment lire les rapports',
     plus: 'Les autres fonctions', boutiques: 'Comment créer une boutique', depenses: 'Comment noter une dépense', achats: 'Comment enregistrer un achat',
     import: 'Comment importer vos produits', audit: 'Le journal d’activité', reglages: 'Les réglages', equipe: 'Comment gérer l’équipe',
-    abonnement: 'Comment payer l’abonnement', compte: 'Votre compte'
+    abonnement: 'Comment payer l’abonnement', premier: 'Votre premier produit', compte: 'Votre compte'
   };
   const SANS_VISITE_AUTO = ['aide'];
 
@@ -239,6 +247,7 @@ const Visites = (() => {
   async function afficherEtape() {
     const jeton = ++etat.jeton;
     const s = etat.etapes[etat.i];
+    if (s.avant) { const a = q(s.avant); if (a) { a.click(); await attendre(350); } } // ex. ouvrir le bon onglet avant de montrer son bouton
     const el = s.sel ? await chercher(s.sel, etat.i === 0 ? 800 : 1500) : null;
     if (!etat || jeton !== etat.jeton) return;
     carte(el);
@@ -310,20 +319,42 @@ const Visites = (() => {
   // (Désactivée dans les navigateurs automatisés des tests : navigator.webdriver.)
   function auto(id) {
     try { if (navigator.webdriver || lire('evo_visites_off') === '1') return; } catch (_) {}
-    if (etat || !TOURS[id] || SANS_VISITE_AUTO.includes(id) || vu(id)) return;
+    // Les guides automatiques sont réservés aux comptes tout juste créés : jamais pour quelqu'un qui change de téléphone ou réinstalle l'application
+    if (!estNouveau()) return;
+    // Un compte neuf découvre d'abord comment ajouter son premier produit, pas comment vendre
+    if (id === 'caisse' && !vu('premier')) return;
+    if (etat || !TOURS[id] || SANS_VISITE_AUTO.includes(id) || id === 'premier' || vu(id)) return;
     setTimeout(() => {
       if (etat || vu(id) || typeof App === 'undefined' || App.onglet !== id || nbFenetres() > 0 || document.querySelector('.onboarding')) return;
       lancer(id);
     }, 700);
   }
 
+  const cleNouveau = (u) => 'evo_nouveau_' + u;
+  const estNouveau = () => lire(cleNouveau(uid())) === '1';
+  // Appelé juste après la création d'un compte (sur cet appareil)
+  function marquerNouveau(userId) { ecrire(cleNouveau(userId || uid()), '1'); }
+  // Après l'inscription : on emmène le nouveau patron sur Stock et on lui montre où toucher pour ajouter son 1er produit
+  async function premierProduit() {
+    try {
+      if (!estNouveau() || vu('premier') || navigator.webdriver && lire('evo_visites_force') !== '1') return;
+      if (typeof App === 'undefined' || (App.role && App.role !== 'patron')) return;
+      marquerVu('stock');
+      App.aller('stock'); await attendre(900);
+      if (!etat && typeof App !== 'undefined' && App.onglet === 'stock' && !nbFenetres()) lancer('premier');
+    } catch (_) {}
+  }
+
   function reinitialiser() {
+    try {
+      ecrire(cleNouveau(uid()), '1'); marquerVu('premier'); // « Revoir les visites » : on les remet toutes, dans l'ordre normal
+    } catch (_) {}
     try {
       const pref = CLE + uid() + '_';
       Object.keys(localStorage).filter((k) => k.indexOf(pref) === 0).forEach((k) => localStorage.removeItem(k));
     } catch (_) {}
   }
 
-  return { lancer, auto, existe, reinitialiser, vu, ids: () => Object.keys(TOURS), actif: () => !!etat };
+  return { lancer, auto, existe, reinitialiser, marquerNouveau, premierProduit, vu, ids: () => Object.keys(TOURS), actif: () => !!etat };
 })();
 window.Visites = Visites;

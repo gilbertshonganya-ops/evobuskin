@@ -13,29 +13,30 @@ const Auth = (() => {
   const estTel = (id) => String(id || '').toLowerCase().endsWith('@' + DOMAINE_TEL);
   const emailTech = (numero) => numero + '@' + DOMAINE_TEL;
   const numeroDe = (id) => String(id || '').split('@')[0];
-  // Numéro : « 0812345678 », « 812345678 » ou « +243 812 345 678 » (RDC par défaut) ; autre pays : écrire l'indicatif (+225…)
+  // Numéros de la RDC : 9 chiffres après +243, le 1er groupe indique le réseau (Vodacom 81-83, Orange 80/84/85/89, Africell 90/91, Airtel 97-99)
+  const RESEAUX = { '80': 'Orange', '81': 'Vodacom', '82': 'Vodacom', '83': 'Vodacom', '84': 'Orange', '85': 'Orange', '89': 'Orange', '90': 'Africell', '91': 'Africell', '97': 'Airtel', '98': 'Airtel', '99': 'Airtel' };
+  function reseauDe(brut) { const n = String(brut || '').replace(/\D/g, '').replace(/^243/, '').replace(/^0+/, ''); return n.length >= 2 ? (RESEAUX[n.slice(0, 2)] || '') : ''; }
   function normaliserNumero(brut) {
-    let n = String(brut || '').trim().replace(/[\s.\-()]/g, '');
-    const inter = n.startsWith('+') || n.startsWith('00');
-    n = n.replace(/^\+/, '').replace(/^00/, '').replace(/\D/g, '');
-    if (!inter) { if (/^0\d{9}$/.test(n)) n = '243' + n.slice(1); else if (/^\d{9}$/.test(n)) n = '243' + n; }
-    if (!/^\d{8,15}$/.test(n) || (n.startsWith('243') && !/^243\d{9}$/.test(n))) { const e = new Error('Numéro invalide. Exemple : 0812345678'); e.evo = true; e.code = 'PHONE_INVALID'; throw e; }
-    return n;
+    let n = String(brut || '').replace(/\D/g, '');
+    if (n.length === 12 && n.startsWith('243')) n = n.slice(3); else if (n.length === 10 && n.startsWith('0')) n = n.slice(1);
+    if (!/^\d{9}$/.test(n) || !RESEAUX[n.slice(0, 2)]) { const e = new Error('Numéro invalide. Tapez les 9 chiffres de votre numéro (il commence par 81, 82, 83, 84, 85, 89, 90, 91, 97, 98 ou 99).'); e.evo = true; e.code = 'PHONE_INVALID'; throw e; }
+    return '243' + n;
   }
   function formaterNumero(n) { n = String(n || ''); return /^243\d{9}$/.test(n) ? '+243 ' + n.slice(3, 6) + ' ' + n.slice(6, 9) + ' ' + n.slice(9) : '+' + n; }
   // Identifiant utilisé pour la connexion : l'adresse « numéro » pour un compte téléphone, sinon l'e-mail
   function identifiant(user) { const t = user && user.user_metadata && user.user_metadata.telephone; return t ? emailTech(String(t)) : String((user && user.email) || ''); }
   function affichage(id) { return estTel(id) ? formaterNumero(numeroDe(id)) : String(id || ''); }
   const MESSAGES_EVO = {
+    PHONE_CHANGE_EMAIL: 'Cette adresse e-mail n’est pas celle confirmée sur ce compte.', EMAIL_REQUIRED: 'Ajoutez et confirmez d’abord une adresse e-mail de récupération.',
     INVALID: 'Invalid login credentials', AAL2_REQUIRED: 'AAL2_REQUIRED',
-    PHONE_INVALID: 'Numéro invalide. Exemple : 0812345678', PHONE_EXISTS: 'Un compte existe déjà avec ce numéro. Appuyez sur « Me connecter ».',
-    PIN_FORMAT: 'Le code secret doit avoir 5 caractères : 4 chiffres et 1 lettre majuscule (exemple : 4827K).',
-    PIN_WEAK: 'Ce code est trop facile à deviner (1234, 1111…). Choisissez-en un autre.',
+    PHONE_INVALID: 'Numéro invalide. Tapez les 9 chiffres de votre numéro (ex. 812 345 678).', PHONE_EXISTS: 'Un compte existe déjà avec ce numéro. Appuyez sur « Me connecter ».',
+    PIN_FORMAT: 'Le mot de passe doit avoir 5 caractères : 4 chiffres et 1 lettre majuscule (exemple : 4827K).',
+    PIN_WEAK: 'Ce mot de passe est trop facile à deviner (1234, 1111…). Choisissez-en un autre.',
     NAME_REQUIRED: 'Indiquez votre nom.', SHOP_REQUIRED: 'Indiquez le nom de votre boutique.', INVITE_REQUIRED: 'Un code d’invitation est requis pour un vendeur.',
     INVITE_INVALID: 'Code d’invitation invalide, expiré ou déjà utilisé, ou limite d’utilisateurs atteinte. Demandez un nouveau code au propriétaire.',
     SIGNUP_FAILED: 'Impossible de créer le compte pour le moment. Réessayez plus tard.',
     CODE_INVALID: 'Code incorrect ou expiré.', EMAIL_INVALID: 'Cette adresse e-mail n’est pas valide.', EMAIL_USED: 'Cette adresse e-mail est déjà utilisée par un autre compte.',
-    EMAIL_FAILED: 'Impossible d’envoyer le code à cette adresse. Vérifiez-la ou réessayez plus tard.',
+    EMAIL_RATE: 'Trop d’e-mails envoyés. Patientez quelques minutes avant de réessayer.', EMAIL_FAILED: 'Impossible d’envoyer le code à cette adresse. Vérifiez-la ou réessayez plus tard.',
     AUTH_REQUIRED: 'Votre session a expiré. Reconnectez-vous.', NOT_TEL_ACCOUNT: 'Cette fonction concerne les comptes avec numéro de téléphone.',
     SERVER_CONFIG: 'Le service n’est pas encore prêt. Contactez le support.', SERVER_ERROR: 'Le service est momentanément indisponible. Réessayez dans un instant.', BAD_REQUEST: 'Demande invalide.'
   };
@@ -69,8 +70,9 @@ const Auth = (() => {
   }
   const recupDebut = (numero) => evoAuth('recup_start', { phone: numero });
   async function recupFin(numero, code, nouveau) { const d = await evoAuth('recup_finish', { phone: numero, code, new_pin: nouveau }); dernierPin = { pin: nouveau, t: Date.now() }; saveSession(d.session); return d.session; }
+  async function changerNumero(email, nouveau, pin) { const s = await ensureFreshSession(); const d = await evoAuth('phone_change', { email, new_phone: nouveau, pin }, s?.access_token); try { await refreshSession(); } catch (_) {} const s2 = getSession(); if (s2 && s2.user) { s2.user.user_metadata = { ...(s2.user.user_metadata || {}), telephone: nouveau }; saveSession(s2); } return d; }
   async function emailDebut(email) { const s = await ensureFreshSession(); return evoAuth('email_start', { email }, s?.access_token); }
-  async function emailConfirmer(email, code) { const s = await ensureFreshSession(); return evoAuth('email_confirm', { email, code }, s?.access_token); }
+  async function emailConfirmer(email, code) { const s = await ensureFreshSession(); const d = await evoAuth('email_confirm', { email, code }, s?.access_token); try { await refreshSession(); } catch (_) {} return d; }
   function saveSession(s){if(!s){clearSession();return}const x={...s};delete x.password;localStorage.setItem(STORAGE_KEY,JSON.stringify(x));scheduleRefresh(x)}
   function getSession(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')}catch(_){return null}}
   function clearSession(){if(refreshTimer)clearTimeout(refreshTimer);refreshTimer=null;localStorage.removeItem(STORAGE_KEY)}
@@ -141,6 +143,6 @@ const Auth = (() => {
   async function requirePatronMfa(){const s=await ensureFreshSession();if(!s?.access_token)throw new Error('AUTH_REQUIRED');const f=await listFactors();const verified=(f?.all||[]).find(x=>x.factor_type==='totp'&&x.status==='verified');if(!verified)return{enrolled:false,aal2:false,factors:f};if(aalOf(s.access_token)==='aal2')return{enrolled:true,aal2:true,factor:verified,factors:f};const challenge=await challengeFactor(verified.id);return{enrolled:true,aal2:false,factor:verified,challenge,factors:f}}
   async function signOut(){const s=getSession();if(s?.access_token&&configure()){try{await request('/auth/v1/logout',{method:'POST',accessToken:s.access_token})}catch(_){}}clearSession()}
   window.addEventListener('online',()=>{if(getSession()?.refresh_token)ensureFreshSession().catch(()=>{})});
-  return{configure,signUp,signIn,estTel,emailTech,normaliserNumero,formaterNumero,identifiant,affichage,signUpTel,recupDebut,recupFin,emailDebut,emailConfirmer,rpcPublic,rpcAvecJeton,changerMotDePasse,resetPassword,updatePassword,getProfile,signOut,getSession,clearSession,refreshSession,ensureFreshSession,listFactors,enrollTotp,challengeFactor,verifyFactor,requirePatronMfa}
+  return{reseauDe,changerNumero,configure,signUp,signIn,estTel,emailTech,normaliserNumero,formaterNumero,identifiant,affichage,signUpTel,recupDebut,recupFin,emailDebut,emailConfirmer,rpcPublic,rpcAvecJeton,changerMotDePasse,resetPassword,updatePassword,getProfile,signOut,getSession,clearSession,refreshSession,ensureFreshSession,listFactors,enrollTotp,challengeFactor,verifyFactor,requirePatronMfa}
 })();
 window.Auth=Auth;

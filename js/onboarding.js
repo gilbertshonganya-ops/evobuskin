@@ -1,7 +1,7 @@
 /* EvoBuskin - présentation en 3 pages, affichée une seule fois à la toute première ouverture (avant la connexion). */
 const Onboarding = (() => {
   const CLE = 'evo_onboarding_vu';
-  const img = (n) => '<div class="ob-illus"><img src="img/onb' + n + '.jpg" alt="" width="400" height="270" decoding="async"></div>';
+  const img = (n) => '<div class="ob-illus"><img src="img/onb' + n + '.png" alt="" width="400" height="270" decoding="async"></div>';
   const carte = (ico, t, d) => '<li class="ob-cadre ob-carte"><span class="ob-ico">' + ico + '</span><span><b>' + t + '</b>' + d + '</span></li>';
   const ligne = (ico, t, d, cl) => '<li class="ob-cadre ' + (cl || '') + '"><span class="ob-ico">' + ico + '</span><span><b>' + t + '</b>' + d + '</span></li>';
   const etape = (n, t, d, cl) => '<li class="ob-cadre"><span class="ob-num ' + (cl || '') + '">' + n + '</span><span><b>' + t + '</b>' + d + '</span></li>';
@@ -9,7 +9,7 @@ const Onboarding = (() => {
     { html: img(1) +
       '<h2>Votre commerce,<br>sous <b class="o"><i>contrôle</i></b> !</h2>' +
       '<p class="ob-sous">Gérez vos <b class="o">ventes</b>, vos <b class="o">stocks</b>, vos dépenses et vos <b class="o">bénéfices</b> depuis une seule application.</p>' +
-      '<ul class="ob-grille">' + carte('\u{1F6D2}', 'Ventes', 'Suivez vos ventes') + carte('\u{1F4E6}', 'Stock', 'Maîtrisez vos produits') + carte('\u{1F45B}', 'Dépenses', 'Contrôlez vos sorties') + carte('\u{1F4C8}', 'Bénéfices', 'Analysez vos résultats') + '</ul>' },
+      '<ul class="ob-grille">' + carte('\u{1F6D2}', 'Ventes', 'Suivez vos ventes') + carte('\u{1F4E6}', 'Stock', 'Maîtrisez vos produits') + carte('\u{1F4B8}', 'Dépenses', 'Contrôlez vos sorties') + carte('\u{1F4C8}', 'Bénéfices', 'Analysez vos résultats') + '</ul>' },
     { html: img(2) +
       '<h2>Ne dirigez plus votre boutique <b class="o">à l’aveugle</b> !</h2>' +
       '<ul class="ob-liste">' + ligne('\u{1F4E6}', 'Stock actualisé automatiquement', 'Chaque vente met à jour votre stock.', 'v') + ligne('\u{1F514}', 'Alertes de stock intelligentes', 'Soyez averti avant la rupture.', 'o') + ligne('\u{1F465}', 'Suivi des dettes clients', 'Sachez qui vous doit de l’argent.', 'b') + '</ul>' +

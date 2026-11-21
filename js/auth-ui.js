@@ -95,7 +95,7 @@ const AuthUI = (() => {
     const msg = String(err?.message || err || 'Une erreur est survenue.');
     if (/HORS_LIGNE_COMPTE_INCONNU/.test(msg)) return 'Pas de connexion Internet. Ce compte doit d’abord être ouvert une fois avec Internet sur cet appareil.';
     if (/CUSTOMER_HAS_DEBT/.test(msg)) return 'Ce client a encore une dette : suppression impossible.';
-    if (/invalid login credentials/i.test(msg)) return (mode === 'login' || mode === 'signup2') && err && err.evo ? 'Numéro ou code secret incorrect.' : (document.getElementById('tel') ? 'Numéro ou code secret incorrect.' : 'Adresse email ou mot de passe incorrect.');
+    if (/invalid login credentials/i.test(msg)) return (mode === 'login' || mode === 'signup2') && err && err.evo ? 'Numéro ou mot de passe incorrect.' : (document.getElementById('tel') ? 'Numéro ou mot de passe incorrect.' : 'Adresse email ou mot de passe incorrect.');
     if (/EMAIL_NOT_CONFIRMED|email not confirmed/i.test(msg)) return 'Votre adresse email doit être confirmée avant la connexion.';
     if (/AAL2_REQUIRED/i.test(msg)) return 'Une authentification à deux facteurs est requise pour ce compte.';
     if (/user already registered/i.test(msg)) return 'Un compte existe déjà avec cette adresse email.';
@@ -152,11 +152,11 @@ const AuthUI = (() => {
     { key: 'lettre', label: '1 lettre majuscule', test: (p) => (p.match(/[A-Z]/g) || []).length === 1 }
   ];
   const FAIBLES = ['0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999', '1234', '2345', '3456', '4567', '5678', '6789', '4321', '5432', '6543', '7654', '8765', '9876', '0123', '3210', '1212', '2580'];
-  // Retourne '' si le code secret est correct, sinon la phrase d'explication
+  // Retourne '' si le mot de passe est correct, sinon la phrase d'explication
   function verifierCode(p) {
     p = String(p || '');
-    if (p.length !== 5 || !CODE_REGLES.every((r) => r.test(p)) || /[^0-9A-Z]/.test(p)) return 'Le code secret doit avoir 5 caractères : 4 chiffres et 1 lettre majuscule (exemple : 4827K).';
-    if (FAIBLES.includes(p.replace(/\D/g, ''))) return 'Ce code est trop facile à deviner (1234, 1111…). Choisissez-en un autre.';
+    if (p.length !== 5 || !CODE_REGLES.every((r) => r.test(p)) || /[^0-9A-Z]/.test(p)) return 'Le mot de passe doit avoir 5 caractères : 4 chiffres et 1 lettre majuscule (exemple : 4827K).';
+    if (FAIBLES.includes(p.replace(/\D/g, ''))) return 'Ce mot de passe est trop facile à deviner (1234, 1111…). Choisissez-en un autre.';
     return '';
   }
   const champCode = (id, libelle, ph) => `
@@ -165,16 +165,25 @@ const AuthUI = (() => {
       <button type="button" class="auth-eye" data-toggle-password="${id}" aria-label="Afficher le code">👁</button></div></label>`;
   const champTel = (id = 'tel') => `
     <label class="champ-auth"><span>Numéro de téléphone</span>
-      <div class="champ-tel"><b>+243</b><input id="${id}" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="812 345 678"></div></label>`;
+      <div class="champ-tel"><b>+243</b><input id="${id}" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="12" required placeholder="812 345 678"></div><small class="reseau-tel" data-reseau-pour="${id}"></small></label>`;
   // Les lettres sont mises en majuscules automatiquement, les autres symboles sont refusés
   function brancherCode(id) {
     const el = $('#' + id); if (!el) return;
     el.addEventListener('input', () => { const v = el.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 5); if (v !== el.value) el.value = v; });
   }
+  // Le numéro se tape en 9 chiffres (sans le +243 ni le 0) ; le réseau détecté s'affiche en dessous
+  function brancherTel(id) {
+    const el = $('#' + id); if (!el) return; const info = document.querySelector('[data-reseau-pour="' + id + '"]');
+    el.addEventListener('input', () => {
+      let n = el.value.replace(/\D/g, ''); if (n.startsWith('243') && n.length > 9) n = n.slice(3); n = n.replace(/^0+/, '').slice(0, 9);
+      el.value = [n.slice(0, 3), n.slice(3, 6), n.slice(6, 9)].filter(Boolean).join(' ');
+      const r = Auth.reseauDe(n); if (info) { info.textContent = n.length >= 2 ? (r ? '✓ Réseau ' + r : 'Ce numéro ne commence pas comme un numéro de la RDC (81, 82, 85, 97…)') : ''; info.className = 'reseau-tel ' + (r ? 'ok' : 'bad'); }
+    });
+  }
   function marquerCompte() { try { localStorage.setItem('evo_deja_compte', '1'); } catch (_) {} }
   function aDejaUnCompte() { try { return localStorage.getItem('evo_deja_compte') === '1'; } catch (_) { return false; } }
   // Numéro tapé : « 812 345 678 » (le +243 est affiché), ou numéro complet avec indicatif pour un autre pays
-  function lireNumero(valeur) { const v = String(valeur || '').trim(); return Auth.normaliserNumero(/^(\+|00)/.test(v) ? v : (v.replace(/\D/g, '').startsWith('243') && v.replace(/\D/g, '').length === 12 ? v : '0' + v.replace(/\D/g, '').replace(/^0+/, ''))); }
+  function lireNumero(valeur) { return Auth.normaliserNumero(valeur); }
 
   function afficherAccueil() {
     mode = 'accueil';
@@ -197,19 +206,19 @@ const AuthUI = (() => {
     mode = 'login';
     shell(`
       <h1>Connexion</h1>
-      <p class="auth-subtitle">Entrez votre numéro et votre code secret.</p>
+      <p class="auth-subtitle">Entrez votre numéro et votre mot de passe.</p>
       <div id="authMessage" class="auth-message" role="alert"></div>
       <form id="loginForm" novalidate>
         ${champTel('tel')}
-        ${champCode('pin', 'Code secret')}
+        ${champCode('pin', 'Mot de passe')}
         ${submitButton('Se connecter')}
       </form>
-      <button class="auth-link" id="forgotPin">Code secret oublié ?</button>
+      <button class="auth-link" id="forgotPin">Mot de passe oublié ?</button>
       <div class="auth-separator"><span>Pas encore de compte ?</span></div>
       <button class="btn contour" id="goSignup">Créer un compte</button>
       <button class="auth-link" id="versEmail">Ancien compte avec adresse e-mail</button>
     `, 'Continuez à faire avancer votre commerce.');
-    brancherCode('pin');
+    brancherCode('pin'); brancherTel('tel');
     $('#loginForm').addEventListener('submit', connexion);
     $('#forgotPin').addEventListener('click', afficherRecupTel);
     $('#goSignup').addEventListener('click', afficherInscription);
@@ -271,7 +280,7 @@ const AuthUI = (() => {
     $('#goLogin').addEventListener('click', afficherConnexion);
   }
 
-  // ----- Inscription, page 2 : numéro et code secret -----
+  // ----- Inscription, page 2 : numéro et mot de passe -----
   function afficherInscription2() {
     mode = 'signup2';
     shell(`
@@ -281,9 +290,9 @@ const AuthUI = (() => {
       <div id="authMessage" class="auth-message" role="alert"></div>
       <form id="signupForm2" novalidate>
         ${champTel('tel')}
-        ${champCode('pin', 'Créez votre code secret')}
+        ${champCode('pin', 'Créez votre mot de passe')}
         <ul class="password-rules" id="regles">${CODE_REGLES.map((r) => `<li data-r="${r.key}">○ ${r.label}</li>`).join('')}</ul>
-        ${champCode('pin2', 'Confirmez le code secret', 'Même code')}
+        ${champCode('pin2', 'Confirmez le mot de passe', 'Même mot de passe')}
         <div id="passwordMatch" class="password-match"></div>
         <p class="petit">Exemple : <b>4827K</b>. Ne le partagez avec personne. Après 5 erreurs, le compte est bloqué un moment.</p>
         <label class="auth-check"><input id="conditions" type="checkbox" required><span>J’accepte les <a href="conditions.html" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>
@@ -291,12 +300,12 @@ const AuthUI = (() => {
       </form>
       <button class="auth-link" id="retourEtape1">‹ Retour</button>
     `, '');
-    brancherCode('pin'); brancherCode('pin2');
+    brancherCode('pin'); brancherCode('pin2'); brancherTel('tel');
     const maj = () => {
       const p = $('#pin').value;
       $$('#regles li').forEach((li) => { const r = CODE_REGLES.find((x) => x.key === li.dataset.r); const ok = r.test(p); li.textContent = (ok ? '✓ ' : '○ ') + r.label; li.classList.toggle('ok', ok); });
       const c = $('#pin2').value, m = $('#passwordMatch');
-      m.textContent = !c ? '' : (c === p ? '✓ Les codes correspondent.' : 'Les codes ne correspondent pas.'); m.className = 'password-match ' + (c && c === p ? 'ok' : 'bad');
+      m.textContent = !c ? '' : (c === p ? '✓ Les mots de passe correspondent.' : 'Les mots de passe ne correspondent pas.'); m.className = 'password-match ' + (c && c === p ? 'ok' : 'bad');
     };
     $('#pin').addEventListener('input', maj); $('#pin2').addEventListener('input', maj);
     $('#retourEtape1').addEventListener('click', afficherInscription);
@@ -308,14 +317,16 @@ const AuthUI = (() => {
     let numero; try { numero = lireNumero($('#tel').value); } catch (err) { return notice(err.message, 'erreur'); }
     const pin = $('#pin').value, pin2 = $('#pin2').value;
     const pb = verifierCode(pin); if (pb) return notice(pb, 'erreur');
-    if (pin !== pin2) return notice('Les deux codes ne correspondent pas.', 'erreur');
+    if (pin !== pin2) return notice('Les deux mots de passe ne correspondent pas.', 'erreur');
     if (!$('#conditions').checked) return notice('Vous devez accepter les conditions d’utilisation.', 'erreur');
     busy = true; $('#authSubmit').disabled = true; notice('');
     try {
       const session = await Auth.signUpTel({ phone: numero, pin, fullName: brouillon.nom, accountType: brouillon.type, businessName: brouillon.boutique, inviteCode: brouillon.invitation });
       marquerCompte();
       await AuthHorsLigne.memoriser(Auth.emailTech(numero), pin, session.user);
-      const suite = () => Chargeur.pendant(async () => { await App.apresAuthentification(Auth.getSession() || session); }, 'Ouverture de votre boutique…');
+      try { if (window.Visites && session.user) Visites.marquerNouveau(session.user.id); } catch (_) {}
+      const suite = () => Chargeur.pendant(async () => { await App.apresAuthentification(Auth.getSession() || session); }, 'Ouverture de votre boutique…').then(() => { if (window.Visites && brouillonType === 'patron') Visites.premierProduit(); });
+      const brouillonType = brouillon.type;
       brouillon = { type: 'patron', nom: '', boutique: '', invitation: '' };
       afficherEmailRecup(suite);
     } catch (err) {
@@ -332,7 +343,7 @@ const AuthUI = (() => {
     shell(`
       <div class="ob-icone-auth" aria-hidden="true">🛡️</div>
       <h1>Protégez votre compte</h1>
-      <p class="auth-subtitle">Ajoutez une adresse e-mail : si vous oubliez votre code secret, nous vous y enverrons un code pour le refaire.</p>
+      <p class="auth-subtitle">Ajoutez une adresse e-mail : si vous oubliez votre mot de passe, nous vous y enverrons un code pour le refaire.</p>
       <div id="authMessage" class="auth-message" role="alert"></div>
       <form id="emailForm" novalidate>
         <label class="champ-auth"><span>Adresse e-mail</span><input id="emailRecup" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="vous@exemple.com"></label>
@@ -363,25 +374,25 @@ const AuthUI = (() => {
     });
   }
 
-  // ----- Code secret oublié : numéro → code reçu par e-mail → nouveau code -----
+  // ----- Mot de passe oublié : numéro → code reçu par e-mail → nouveau code -----
   function afficherRecupTel() {
     mode = 'recup-tel';
     shell(`
-      <h1>Code secret oublié</h1>
+      <h1>Mot de passe oublié</h1>
       <p class="auth-subtitle">Entrez votre numéro. Si une adresse e-mail est enregistrée sur votre compte, nous lui envoyons un code.</p>
       <div id="authMessage" class="auth-message" role="alert"></div>
       <form id="recupForm" novalidate>
         ${champTel('tel')}
         <div id="zoneRecup" hidden>
           <label class="champ-auth"><span>Code reçu par e-mail</span><input id="codeRecup" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></label>
-          ${champCode('pin', 'Nouveau code secret')}
+          ${champCode('pin', 'Nouveau mot de passe')}
         </div>
         ${submitButton('Envoyer le code')}
       </form>
       <p class="petit" id="aideRecup">Pas d’adresse e-mail enregistrée ? Contactez le support, ou demandez à votre patron.</p>
       <button class="auth-link" id="backLogin">← Retour à la connexion</button>
     `);
-    brancherCode('pin');
+    brancherCode('pin'); brancherTel('tel');
     let envoye = false;
     $('#backLogin').addEventListener('click', afficherConnexion);
     $('#recupForm').addEventListener('submit', async (e) => {
@@ -391,8 +402,8 @@ const AuthUI = (() => {
       try {
         if (!envoye) {
           await Auth.recupDebut(numero); envoye = true;
-          $('#zoneRecup').hidden = false; $('#tel').readOnly = true; $('#authSubmit').textContent = 'Enregistrer le nouveau code';
-          notice('Si une adresse e-mail est enregistrée pour ce numéro, un code vient d’y être envoyé. Entrez-le ci-dessous avec votre nouveau code secret.', 'succes');
+          $('#zoneRecup').hidden = false; $('#tel').readOnly = true; $('#authSubmit').textContent = 'Enregistrer le nouveau mot de passe';
+          notice('Si une adresse e-mail est enregistrée pour ce numéro, un code vient d’y être envoyé. Entrez-le ci-dessous avec votre nouveau mot de passe.', 'succes');
         } else {
           const pb = verifierCode($('#pin').value); if (pb) throw Object.assign(new Error(pb), { evo: true });
           const session = await Auth.recupFin(numero, $('#codeRecup').value, $('#pin').value);
@@ -451,7 +462,7 @@ const AuthUI = (() => {
     if (parNumero) {
       try { email = Auth.emailTech(lireNumero($('#tel').value)); } catch (err) { return notice(err.message, 'erreur'); }
       password = $('#pin').value;
-      if (!password) return notice('Renseignez votre numéro et votre code secret.', 'erreur');
+      if (!password) return notice('Renseignez votre numéro et votre mot de passe.', 'erreur');
     } else {
       email = $('#email').value.trim(); password = $('#motDePasse').value;
       if (!email || !password) return notice('Renseignez votre email et votre mot de passe.', 'erreur');

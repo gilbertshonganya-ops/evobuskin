@@ -352,8 +352,8 @@ const App = {
     const email = Auth.identifiant(this.utilisateurLocal);
     const tel = Auth.estTel(email);
     const f = ouvrirFenetre('Reconnexion au serveur',
-      '<p class="petit">Entrez votre ' + (tel ? 'code secret' : 'mot de passe') + ' pour envoyer vos ventes et mettre à jour vos données.</p>' +
-      '<label class="champ"><span>' + (tel ? 'Code secret' : 'Mot de passe') + '</span><input id="rcMdp" type="password" autocomplete="current-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
+      '<p class="petit">Entrez votre ' + (tel ? 'mot de passe' : 'mot de passe') + ' pour envoyer vos ventes et mettre à jour vos données.</p>' +
+      '<label class="champ"><span>' + (tel ? 'Mot de passe' : 'Mot de passe') + '</span><input id="rcMdp" type="password" autocomplete="current-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
       '<div class="bandeau rouge" id="rcErr" hidden></div><button class="btn" id="rcOk">Se reconnecter</button>');
     $('#rcOk', f.el).addEventListener('click', async () => {
       const mdp = $('#rcMdp', f.el).value;
@@ -362,7 +362,7 @@ const App = {
         const data = await Auth.signIn(email, mdp);
         f.fermer();
         this.sansJeton = false; await this.apresAuthentification(data);
-      } catch (e) { const er = $('#rcErr', f.el); er.textContent = /invalid login/i.test(e.message || '') ? (tel ? 'Code secret incorrect.' : 'Mot de passe incorrect.') : (e.evo ? e.message : Reseau.traduire(e)); er.hidden = false; }
+      } catch (e) { const er = $('#rcErr', f.el); er.textContent = /invalid login/i.test(e.message || '') ? (tel ? 'Mot de passe incorrect.' : 'Mot de passe incorrect.') : (e.evo ? e.message : Reseau.traduire(e)); er.hidden = false; }
     });
   },
 

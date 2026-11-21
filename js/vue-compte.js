@@ -11,15 +11,15 @@ const VueCompte = {
       '<div class="ligne-flex"><span class="petit">' + (tel ? 'Numéro de téléphone' : 'Adresse email') + '</span><b>' + esc(Auth.affichage(email)) + '</b></div>' +
       (tel ? '<div class="ligne-flex"><span class="petit">E-mail de récupération</span><b id="mcEmailRec">' + esc(this.emailRecup(session)) + '</b></div>' : '') +
       '<div class="ligne-flex"><span class="petit">Rôle</span><b>' + (App.estPatron() ? 'Patron' : 'Vendeur') + '</b></div></div>' +
-      '<div class="carte"><h3>' + (tel ? 'Changer mon code secret' : 'Changer mon mot de passe') + '</h3>' +
+      '<div class="carte"><h3>' + (tel ? 'Changer mon mot de passe' : 'Changer mon mot de passe') + '</h3>' +
       '<p class="petit">Il vous servira à vous connecter, avec Internet comme sans Internet.' + (App.estPatron() ? '' : ' Votre patron verra ce changement dans son journal d’activité.') + '</p>' +
-      '<label class="champ"><span>' + (tel ? 'Code secret actuel' : 'Mot de passe actuel') + '</span><input id="mcAncien" type="password" autocomplete="current-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
-      '<label class="champ"><span>' + (tel ? 'Nouveau code secret' : 'Nouveau mot de passe') + '</span><input id="mcNouveau" type="password" autocomplete="new-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
-      '<label class="champ"><span>' + (tel ? 'Confirmer le nouveau code' : 'Confirmer le nouveau mot de passe') + '</span><input id="mcConfirm" type="password" autocomplete="new-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
+      '<label class="champ"><span>' + (tel ? 'Mot de passe actuel' : 'Mot de passe actuel') + '</span><input id="mcAncien" type="password" autocomplete="current-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
+      '<label class="champ"><span>' + (tel ? 'Nouveau mot de passe' : 'Nouveau mot de passe') + '</span><input id="mcNouveau" type="password" autocomplete="new-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
+      '<label class="champ"><span>' + (tel ? 'Confirmer le nouveau mot de passe' : 'Confirmer le nouveau mot de passe') + '</span><input id="mcConfirm" type="password" autocomplete="new-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
       '<label class="champ" id="mcCodeZone" hidden><span>Code de sécurité à 6 chiffres</span><input id="mcCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>' +
       '<p class="petit">' + (tel ? '5 caractères : 4 chiffres et 1 lettre majuscule (exemple : 4827K).' : '12 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.') + '</p>' +
       '<div class="bandeau rouge" id="mcErreur" hidden></div>' +
-      '<button class="btn" id="mcOk">' + (tel ? 'Changer mon code secret' : 'Changer mon mot de passe') + '</button></div>' +
+      '<button class="btn" id="mcOk">' + (tel ? 'Changer mon mot de passe' : 'Changer mon mot de passe') + '</button></div>' +
       (tel ? this.sectionEmail(session) : '') +
       (this.sectionSuppression ? await this.sectionSuppression() : '');
     this.brancherSuppression(conteneur, email, integre); this.brancherEmail(conteneur, integre);
@@ -41,13 +41,13 @@ const VueCompte = {
         AuthHorsLigne.effacerEssais('mdp');
         await Audit.log('mot_de_passe_modifie', {});
         $('#mcAncien').value = $('#mcNouveau').value = $('#mcConfirm').value = $('#mcCode').value = ''; $('#mcCodeZone').hidden = true;
-        toast(tel ? 'Code secret modifié' : 'Mot de passe modifié', 'ok');
+        toast(tel ? 'Mot de passe modifié' : 'Mot de passe modifié', 'ok');
       } catch (e) {
         if (e.mfaRequis) { $('#mcCodeZone').hidden = false; $('#mcCode').focus(); erreur('Votre compte est protégé par un code de sécurité. Entrez le code à 6 chiffres de votre application d’authentification, puis appuyez de nouveau sur « Changer mon mot de passe ».'); }
         else if (/invalid login credentials/i.test(String(e.message))) {
           AuthHorsLigne.compterEchec('mdp');
           Audit.log('mot_de_passe_incorrect', { texte: 'Mot de passe actuel incorrect lors d’un changement de mot de passe' });
-          erreur(tel ? 'Le code secret actuel est incorrect.' : 'Le mot de passe actuel est incorrect.');
+          erreur(tel ? 'Le mot de passe actuel est incorrect.' : 'Le mot de passe actuel est incorrect.');
         } else erreur(Reseau.traduire(e));
       } finally { bouton.disabled = false; }
     });
@@ -57,10 +57,10 @@ const VueCompte = {
     const u = session?.user; const e = String(u?.email || '');
     return u && e && !Auth.estTel(e) ? e : 'Non ajouté';
   },
-  // E-mail de récupération : utile si on oublie son code secret (un code est envoyé à cette adresse)
+  // E-mail de récupération : utile si on oublie son mot de passe (un code est envoyé à cette adresse)
   sectionEmail(session) {
     const deja = this.emailRecup(session) !== 'Non ajouté';
-    return '<div class="carte"><h3>E-mail de récupération</h3><p class="petit">' + (deja ? 'Si vous oubliez votre code secret, un code sera envoyé à cette adresse.' : 'Ajoutez une adresse e-mail pour pouvoir refaire votre code secret si vous l’oubliez.') + '</p>' +
+    return '<div class="carte"><h3>E-mail de récupération</h3><p class="petit">' + (deja ? 'Si vous oubliez votre mot de passe, un code sera envoyé à cette adresse.' : 'Ajoutez une adresse e-mail pour pouvoir refaire votre mot de passe si vous l’oubliez.') + '</p>' +
       (deja ? '' : '<button class="btn contour" id="mcAjoutEmail">Ajouter une adresse e-mail</button>') + '</div>';
   },
   brancherEmail(conteneur, integre) {
@@ -142,7 +142,7 @@ const VueCompte = {
           f.fermer(); toast('Suppression programmée. Vous pouvez l\'annuler pendant 30 jours.', 'ok');
           this.afficher(conteneur, integre);
         } catch (e) {
-          if (/invalid login credentials/i.test(String(e.message))) { AuthHorsLigne.compterEchec('suppr'); err(Auth.estTel(email) ? 'Code secret incorrect.' : 'Mot de passe incorrect.'); }
+          if (/invalid login credentials/i.test(String(e.message))) { AuthHorsLigne.compterEchec('suppr'); err(Auth.estTel(email) ? 'Mot de passe incorrect.' : 'Mot de passe incorrect.'); }
           else err(Reseau.traduire(e));
         }
       });

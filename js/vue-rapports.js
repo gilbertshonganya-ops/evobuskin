@@ -122,7 +122,7 @@ const VueRapports = {
       (d.stockBas.length ? '<div class="carte alerte ligne-flex" id="versStock" style="cursor:pointer"><span><b>' + d.stockBas.length + '</b> produit(s) en rupture ou stock bas</span><span>&rsaquo;</span></div>' : '') +
       '<div class="carte"><h3>' + graph.titre + '</h3><div class="graphique">' + graph.serie.map((j) =>
         '<div class="col"><div class="petit" style="font-size:.65rem">' + (j.total > 0 ? Math.round(j.total) : '') + '</div><div class="barre-g" style="height:' + Math.max(2, Math.round(j.total / maxJour * 90)) + '%"></div><div class="lib-g">' + esc(j.lib) + '</div></div>').join('') + '</div></div>' +
-      '<div class="carte"><h3>Produits les plus vendus</h3>' + (top.length ? top.map((x) =>
+      '<div class="carte" id="topProduits"><h3>Produits les plus vendus</h3>' + (top.length ? top.map((x) =>
         '<div style="margin-top:10px"><div class="ligne-flex"><span>' + esc(x.nom) + '</span><span class="gras">' + formatQuantite(x.qte) + ' vendu(s)</span></div>' +
         '<div class="barre-h"><i style="width:' + Math.round(x.qte / maxQte * 100) + '%"></i></div><div class="petit">' + formatUSD(x.total) + '</div></div>').join('') : '<p class="petit">Aucune vente sur cette période.</p>') + '</div>' +
       '<div class="carte"><h3>Par moyen de paiement</h3>' + (modes.length ? modes.map((m) =>

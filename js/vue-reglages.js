@@ -2,10 +2,20 @@
 const VueReglages = {
   async afficher(conteneur) {
     const r = App.reglages;
+    // Compte « numéro » : le téléphone de la boutique EST le numéro du compte (modifiable seulement avec l'e-mail confirmé)
+    const identCompte = Auth.identifiant((Auth.getSession() || {}).user || App.utilisateurLocal);
+    const parNumero = Auth.estTel(identCompte);
+    const numCompte = parNumero ? identCompte.split('@')[0] : '';
+    const local = (n) => '0' + n.slice(3, 5) + ' ' + n.slice(5, 8) + ' ' + n.slice(8);
+    if (parNumero && r.telBoutique !== '0' + numCompte.slice(3)) { try { await App.sauverReglage('telBoutique', '0' + numCompte.slice(3)); } catch (_) {} }
     conteneur.innerHTML =
       '<div class="carte"><h3>Ma boutique</h3><div style="height:8px"></div>' +
         '<label class="champ"><span>Nom de la boutique (sur les reçus)</span><input id="rNom" autocomplete="off" value="' + esc(r.nomBoutique) + '"></label>' +
-        '<label class="champ"><span>Téléphone de la boutique</span><input id="rTel" inputmode="tel" maxlength="17" autocomplete="off" placeholder="0895006995" value="' + esc(r.telBoutique) + '"></label>' +
+        (parNumero
+          ? '<label class="champ"><span>Téléphone de la boutique</span><input id="rTel" value="' + esc(local(numCompte)) + '" readonly></label>' +
+            '<p class="petit">C’est le numéro de votre compte. Pour le changer, il faut retaper votre adresse e-mail confirmée.</p>' +
+            '<button class="btn contour" id="rChangeTel" type="button">Changer mon numéro</button><div style="height:10px"></div>'
+          : '<label class="champ"><span>Téléphone de la boutique</span><input id="rTel" inputmode="tel" maxlength="17" autocomplete="off" placeholder="0895006995" value="' + esc(r.telBoutique) + '"></label>') +
         '<button class="btn" id="rSaveBoutique">Enregistrer</button></div>' +
 
       '<div class="carte"><h3>Taux de change</h3><div style="height:8px"></div>' +
@@ -32,10 +42,41 @@ const VueReglages = {
     $('#rRapport').addEventListener('click', async () => { const ok = await Diag.copier(); toast(ok ? 'Rapport copié : envoyez-le au support.' : 'Copie impossible.', ok ? 'ok' : 'erreur'); });
     VueCompte.afficher($('#zoneCompte'), true); // mot de passe et suppression de compte
 
+    if (parNumero) $('#rChangeTel').addEventListener('click', () => {
+      const session = Auth.getSession(); const emailReel = String(session?.user?.email || '');
+      if (!emailReel || Auth.estTel(emailReel)) {
+        toast('Ajoutez d’abord une adresse e-mail de récupération (carte « E-mail de récupération » plus bas).', 'erreur'); return;
+      }
+      if (!navigator.onLine) { toast(Reseau.MESSAGE, 'erreur'); return; }
+      const f = ouvrirFenetre('Changer mon numéro',
+        '<p class="petit">Pour votre sécurité, retapez votre adresse e-mail confirmée et votre mot de passe.</p>' +
+        '<label class="champ"><span>Nouveau numéro</span><div class="champ-tel"><b>+243</b><input id="cnTel" type="tel" inputmode="numeric" maxlength="12" placeholder="812 345 678"></div></label>' +
+        '<label class="champ"><span>Votre adresse e-mail confirmée</span><input id="cnEmail" type="email" autocomplete="email" maxlength="254"></label>' +
+        '<label class="champ"><span>Mot de passe actuel</span><input id="cnPin" type="password" maxlength="5" autocapitalize="characters" autocomplete="current-password"></label>' +
+        '<div class="bandeau rouge" id="cnErr" hidden></div><button class="btn" id="cnOk">Changer mon numéro</button>');
+      const err = (m) => { const e = $('#cnErr', f.el); e.textContent = m; e.hidden = !m; };
+      $('#cnPin', f.el).addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 5); });
+      $('#cnTel', f.el).addEventListener('input', (e) => { let n = e.target.value.replace(/\D/g, ''); if (n.startsWith('243') && n.length > 9) n = n.slice(3); n = n.replace(/^0+/, '').slice(0, 9); e.target.value = [n.slice(0, 3), n.slice(3, 6), n.slice(6, 9)].filter(Boolean).join(' '); });
+      $('#cnOk', f.el).addEventListener('click', async () => {
+        err(''); const ok = $('#cnOk', f.el); ok.disabled = true;
+        try {
+          const nouveau = Auth.normaliserNumero($('#cnTel', f.el).value);
+          const pin = $('#cnPin', f.el).value;
+          await Auth.changerNumero($('#cnEmail', f.el).value.trim(), nouveau, pin);
+          try { await AuthHorsLigne.memoriser(Auth.emailTech(nouveau), pin, (Auth.getSession() || {}).user || App.utilisateurLocal); } catch (_) {}
+          if (App.utilisateurLocal) App.utilisateurLocal = { ...App.utilisateurLocal, user_metadata: { ...(App.utilisateurLocal.user_metadata || {}), telephone: nouveau } };
+          await App.sauverReglage('telBoutique', '0' + nouveau.slice(3));
+          Audit.log('reglages_modifies', { 'numéro du compte': ['***', 'modifié'] });
+          f.fermer(); toast('Numéro modifié', 'ok'); this.afficher(conteneur);
+        } catch (e) { err(/invalid login/i.test(e.message || '') ? 'Mot de passe incorrect.' : e.evo ? e.message : Reseau.traduire(e)); }
+        finally { ok.disabled = false; }
+      });
+    });
+
     $('#rSaveBoutique').addEventListener('click', async () => {
       const nom = $('#rNom').value.trim();
       if (!nom) { toast('Le nom de la boutique est obligatoire', 'erreur'); return; }
-      const vt = validerTelRDC($('#rTel').value);
+      const vt = parNumero ? { ok: true, local: '0' + numCompte.slice(3) } : validerTelRDC($('#rTel').value);
       if (!vt.ok) { toast(MESSAGE_TEL_RDC, 'erreur'); return; }
       const avant = { nom: App.reglages.nomBoutique || '', tel: App.reglages.telBoutique || '' };
       await App.sauverReglage('nomBoutique', nom);
