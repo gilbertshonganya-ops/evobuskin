@@ -12,6 +12,9 @@ const Profil = (() => {
   const cleAttente = () => 'evo_photo_attente_' + uid();
   const valide = (d) => typeof d === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d) && d.length <= 80000;
 
+  // La photo est celle de la boutique : seul le patron la change ; le vendeur reçoit celle de son patron.
+  const estVendeur = () => typeof App !== 'undefined' && App.role === 'vendeur';
+
   function initiales() {
     const n = String((typeof App !== 'undefined' && App.nomComplet) || '').trim();
     if (n) return n.split(/\s+/).slice(0, 2).map((m) => m[0]).join('').toUpperCase();
@@ -40,7 +43,8 @@ const Profil = (() => {
     majBouton();
     if (!navigator.onLine) return;
     try {
-      if (lire(cleAttente()) === '1') { await envoyer(photo); ecrire(cleAttente(), ''); }
+      if (estVendeur()) ecrire(cleAttente(), '');
+      else if (lire(cleAttente()) === '1') { await envoyer(photo); ecrire(cleAttente(), ''); }
       const s = await Auth.ensureFreshSession(); if (!s || !s.access_token || uid() !== u) return;
       const d = await Auth.rpcAvecJeton('v27_get_my_photo', {}, s.access_token);
       if (uid() !== u) return;
@@ -73,6 +77,7 @@ const Profil = (() => {
   }
 
   async function enregistrer(data) {
+    if (estVendeur()) return false;   // sécurité en plus : seul le patron change la photo
     photo = data || ''; ecrire(cle(), photo); majBouton();
     try { await envoyer(photo); ecrire(cleAttente(), ''); }
     catch (_) { ecrire(cleAttente(), '1'); toast('Photo enregistrée sur ce téléphone ; elle sera envoyée dès que la connexion revient.'); return false; }
@@ -81,6 +86,7 @@ const Profil = (() => {
 
   function ouvrir() {
     if (typeof App === 'undefined' || !App.role) return;
+    const vendeur = estVendeur();
     const quoi = App.role === 'patron' ? 'Propriétaire' : 'Vendeur';
     const contact = App.utilisateurLocal ? Auth.affichage(Auth.identifiant(App.utilisateurLocal) || App.utilisateurLocal.phone || '') : '';
     const f = ouvrirFenetre('Mon profil',
@@ -88,14 +94,21 @@ const Profil = (() => {
       '<div class="profil-nom">' + esc(App.nomComplet || 'Mon compte') + '</div>' +
       '<div class="profil-info">' + esc(quoi) + (contact ? ' · ' + esc(contact) : '') + '</div>' +
       '<div class="bandeau rouge" id="pfErr" hidden></div>' +
-      '<input type="file" id="pfFichier" accept="image/*" hidden>' +
+      (vendeur ? '<p class="petit" style="text-align:center">Photo de la boutique, choisie par le patron.</p>' : '<input type="file" id="pfFichier" accept="image/*" hidden>') +
       '<div class="profil-actions">' +
-        '<button class="btn" id="pfChoisir">' + (valide(photo) ? '\u{1F4F7} Changer la photo' : '\u{1F4F7} Ajouter une photo') + '</button>' +
-        (valide(photo) ? '<button class="btn contour" id="pfRetirer">Retirer la photo</button>' : '') +
+        (vendeur ? '' : '<button class="btn" id="pfChoisir">' + (valide(photo) ? '\u{1F4F7} Changer la photo' : '\u{1F4F7} Ajouter une photo') + '</button>') +
+        (!vendeur && valide(photo) ? '<button class="btn contour" id="pfRetirer">Retirer la photo</button>' : '') +
         '<button class="btn gris" id="pfQuitter">Se déconnecter</button>' +
       '</div>');
     const err = (m) => { const e = $('#pfErr', f.el); e.textContent = m; e.hidden = !m; };
     const rafraichir = () => { f.fermer(); ouvrir(); };
+    if (vendeur) {
+      $('#pfQuitter', f.el).addEventListener('click', async () => {
+        f.fermer();
+        if (await confirmer('Se déconnecter', 'Vous devrez retaper votre mot de passe pour revenir dans l’application.', 'Se déconnecter')) App.deconnecter();
+      });
+      return;
+    }
     $('#pfChoisir', f.el).addEventListener('click', () => $('#pfFichier', f.el).click());
     $('#pfFichier', f.el).addEventListener('change', async (e) => {
       const fichier = e.target.files && e.target.files[0]; if (!fichier) return;

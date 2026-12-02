@@ -606,21 +606,21 @@ const AIDE_CONTENU = {
         ],
         voir: ['limites', 'payer'] },
 
-      { id: 'payer', t: 'Payer mon abonnement avec Mobile Money', pub: 'patron', mots: 'payer abonnement paiement pawapay mobile money orange airtel mpesa vodacom activer renouveler retourner marchand',
-        intro: 'Le paiement se fait sur une page sécurisée du prestataire de paiement <b>pawaPay</b>. Vos codes secrets ne sont jamais saisis dans EvoBuskin.',
+      { id: 'payer', t: 'Payer mon abonnement avec Mobile Money', pub: 'patron', mots: 'payer abonnement paiement saspay pawapay mobile money orange airtel mpesa vodacom activer renouveler retourner marchand',
+        intro: 'Le paiement se fait sur une page sécurisée du prestataire de paiement <b>SasPay</b>. Vos codes secrets ne sont jamais saisis dans EvoBuskin.',
         etapes: [
           'Vérifiez que vous avez Internet, puis touchez [[Plus]] → [[Mon abonnement]].',
           'Choisissez la durée : <b>1 mois</b>, <b>3 mois</b> ou <b>12 mois</b>.',
           'Sur la carte du niveau voulu (Pro ou Premium), touchez [[Choisir Pro]] (ou [[Choisir Premium]]).',
           'Une fenêtre « Payer » résume le {{Niveau}}, la {{Durée}} et le {{Montant}}. Touchez [[Payer 12 500 FC]] (le montant affiché).',
-          'La <b>page de paiement pawaPay</b> s’ouvre (première image ci-dessous). Elle rappelle le bénéficiaire (EvoBuskin), l’abonnement choisi et le {{Montant}}.',
+          'La <b>page de paiement SasPay</b> s’ouvre (première image ci-dessous). Elle rappelle le bénéficiaire (EvoBuskin), l’abonnement choisi et le {{Montant}}.',
           'Dans {{Numéro de téléphone}}, tapez votre numéro Mobile Money. L’indicatif <b>+243</b> est déjà choisi : tapez le numéro <b>sans le 0 du début</b>. <b>L’opérateur (Airtel, Orange ou Vodacom M-Pesa) est choisi automatiquement</b> d’après votre numéro.',
           'Touchez [[Payer]], puis confirmez sur votre téléphone avec votre code secret Mobile Money quand l’opérateur vous le demande.',
           'Quand le paiement est reçu, la page « <b>Paiement réussi</b> » s’affiche (deuxième image ci-dessous). Touchez [[Retourner chez le marchand]].',
           'Vous revenez dans EvoBuskin : « Vérification de votre paiement… » puis <b>« Paiement confirmé »</b>. L’abonnement est activé.'
         ],
         images: [
-          { src: 'img/aide-pawapay-1.jpg', legende: 'Étape 5 et 6 : la page de paiement pawaPay. Tapez votre numéro ; l’opérateur se choisit tout seul.' },
+          { src: 'img/aide-pawapay-1.jpg', legende: 'Étape 5 et 6 : la page de paiement SasPay. Tapez votre numéro ; l’opérateur se choisit tout seul.' },
           { src: 'img/aide-pawapay-2.jpg', legende: 'Étape 8 : paiement reçu. Touchez « Retourner chez le marchand » pour revenir dans EvoBuskin.' }
         ],
         apres: 'Votre niveau est activé immédiatement ; les éléments verrouillés sont débloqués. La date de fin est affichée dans « Mon abonnement ».',

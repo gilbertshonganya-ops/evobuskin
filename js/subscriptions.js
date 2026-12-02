@@ -29,7 +29,7 @@ const Subscriptions = (() => {
     if(!businessId||!planId) throw new Error('Business et plan requis.');
     const key = idempotencyKey || crypto.randomUUID();
     if(!window.AUTH_CONFIG?.supabaseUrl || !window.AUTH_CONFIG?.supabaseAnonKey) throw new Error('Le service n’est pas encore configuré. Contactez le support.');
-    const res = await appelerFonction('pawapay-checkout',{business_id:businessId,plan_id:planId,idempotency_key:key});
+    const res = await appelerFonction('saspay-checkout',{business_id:businessId,plan_id:planId,idempotency_key:key});
     const data = await res.json().catch(()=>({}));
     if(!res.ok || !data.payment_url){
       const err = new Error(data.error || 'Impossible de démarrer le paiement.');
@@ -40,7 +40,7 @@ const Subscriptions = (() => {
     // Sécurité : on n'ouvre qu'une page https appartenant au prestataire de paiement (jamais une adresse inattendue)
     let cible;
     try{cible=new URL(data.payment_url)}catch(_){cible=null}
-    if(!cible||cible.protocol!=='https:'||!/(^|\.)pawapay\.io$/i.test(cible.hostname)){
+    if(!cible||cible.protocol!=='https:'||!/(^|\.)saspay\.me$/i.test(cible.hostname)){
       const err = new Error('PAYMENT_URL_REFUSED'); try{Diag.noter('paiement',err,{hote:cible?cible.hostname:'?'})}catch(_){}
       throw err;
     }
@@ -48,12 +48,12 @@ const Subscriptions = (() => {
     window.location.assign(cible.href);
     return data;
   }
-  // Au retour de la page de paiement : demande au serveur de vérifier le paiement auprès de pawaPay (n'échoue jamais bruyamment ;
-  // le statut affiché vient ensuite de la base). Marche même si la notification de pawaPay n'est pas arrivée.
+  // Au retour de la page de paiement : demande au serveur de vérifier le paiement auprès de SasPay (n'échoue jamais bruyamment ;
+  // le statut affiché vient ensuite de la base). Marche même si la notification de SasPay n'est pas arrivée.
   async function verifyPayment(paymentId){
     try{
       if(!paymentId||!window.AUTH_CONFIG?.supabaseUrl) return null;
-      const res = await appelerFonction('pawapay-webhook',{payment_id:paymentId});
+      const res = await appelerFonction('saspay-webhook',{payment_id:paymentId});
       return await res.json().catch(()=>null);
     }catch(_){ return null; }
   }

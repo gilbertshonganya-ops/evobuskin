@@ -1,4 +1,4 @@
-/* Page de retour après le paiement pawaPay.
+/* Page de retour après le paiement (SasPay).
    - Sur Android avec l'application EvoBuskin installée : rouvre l'application (evobuskin://paiement?depositId=…).
    - Sinon : ouvre la version web (index.html?depositId=…).
    Seul un identifiant de paiement au bon format est transmis. */
