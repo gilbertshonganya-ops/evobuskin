@@ -52,10 +52,10 @@ const VueReglages = {
         '<p class="petit">Pour votre sécurité, retapez votre adresse e-mail confirmée et votre mot de passe.</p>' +
         '<label class="champ"><span>Nouveau numéro</span><div class="champ-tel"><b>+243</b><input id="cnTel" type="tel" inputmode="numeric" maxlength="12" placeholder="812 345 678"></div></label>' +
         '<label class="champ"><span>Votre adresse e-mail confirmée</span><input id="cnEmail" type="email" autocomplete="email" maxlength="254"></label>' +
-        '<label class="champ"><span>Mot de passe actuel</span><input id="cnPin" type="password" maxlength="5" autocapitalize="characters" autocomplete="current-password"></label>' +
+        '<label class="champ"><span>Mot de passe actuel</span><input id="cnPin" type="password" maxlength="5" autocapitalize="off" autocomplete="current-password"></label>' +
         '<div class="bandeau rouge" id="cnErr" hidden></div><button class="btn" id="cnOk">Changer mon numéro</button>');
       const err = (m) => { const e = $('#cnErr', f.el); e.textContent = m; e.hidden = !m; };
-      $('#cnPin', f.el).addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 5); });
+      $('#cnPin', f.el).addEventListener('input', (e) => { e.target.value = e.target.value.replace(/[^0-9A-Za-z]/g, '').slice(0, 5); });
       $('#cnTel', f.el).addEventListener('input', (e) => { let n = e.target.value.replace(/\D/g, ''); if (n.startsWith('243') && n.length > 9) n = n.slice(3); n = n.replace(/^0+/, '').slice(0, 9); e.target.value = [n.slice(0, 3), n.slice(3, 6), n.slice(6, 9)].filter(Boolean).join(' '); });
       $('#cnOk', f.el).addEventListener('click', async () => {
         err(''); const ok = $('#cnOk', f.el); ok.disabled = true;

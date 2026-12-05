@@ -161,15 +161,15 @@ const AuthUI = (() => {
   }
   const champCode = (id, libelle, ph) => `
     <label class="champ-auth"><span>${libelle}</span>
-      <div class="auth-password-wrap"><input id="${id}" type="password" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="${ph || '4 chiffres + 1 lettre'}" class="champ-code">
+      <div class="auth-password-wrap"><input id="${id}" type="password" maxlength="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required placeholder="${ph || '4 chiffres + 1 majuscule'}" class="champ-code">
       <button type="button" class="auth-eye" data-toggle-password="${id}" aria-label="Afficher le code">👁</button></div></label>`;
   const champTel = (id = 'tel') => `
     <label class="champ-auth"><span>Numéro de téléphone</span>
       <div class="champ-tel"><b>+243</b><input id="${id}" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="12" required placeholder="812 345 678"></div><small class="reseau-tel" data-reseau-pour="${id}"></small></label>`;
-  // Les lettres sont mises en majuscules automatiquement, les autres symboles sont refusés
+  // Les lettres restent telles que tapées (A ≠ a) ; les autres symboles sont refusés
   function brancherCode(id) {
     const el = $('#' + id); if (!el) return;
-    el.addEventListener('input', () => { const v = el.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 5); if (v !== el.value) el.value = v; });
+    el.addEventListener('input', () => { const v = el.value.replace(/[^0-9A-Za-z]/g, '').slice(0, 5); if (v !== el.value) el.value = v; });   // majuscules et minuscules sont conservées telles que tapées
   }
   // Le numéro se tape en 9 chiffres (sans le +243 ni le 0) ; le réseau détecté s'affiche en dessous
   function brancherTel(id) {
@@ -194,11 +194,9 @@ const AuthUI = (() => {
         <button class="btn auth-submit" id="goSignup">Créer un compte</button>
         <button class="btn contour" id="goLogin">Me connecter</button>
       </div>
-      <button class="auth-link" id="versEmail">Ancien compte avec adresse e-mail</button>
     `, 'Votre commerce sous vos yeux.');
     $('#goSignup').addEventListener('click', afficherInscription);
     $('#goLogin').addEventListener('click', afficherConnexion);
-    $('#versEmail').addEventListener('click', afficherConnexionEmail);
   }
 
   function afficherConnexion() {
@@ -216,13 +214,11 @@ const AuthUI = (() => {
       <button class="auth-link" id="forgotPin">Mot de passe oublié ?</button>
       <div class="auth-separator"><span>Pas encore de compte ?</span></div>
       <button class="btn contour" id="goSignup">Créer un compte</button>
-      <button class="auth-link" id="versEmail">Ancien compte avec adresse e-mail</button>
     `, 'Continuez à faire avancer votre commerce.');
     brancherCode('pin'); brancherTel('tel');
     $('#loginForm').addEventListener('submit', connexion);
     $('#forgotPin').addEventListener('click', afficherRecupTel);
     $('#goSignup').addEventListener('click', afficherInscription);
-    $('#versEmail').addEventListener('click', afficherConnexionEmail);
     if (AuthHorsLigne.attente() > 0) afficherAttente();
   }
 
@@ -374,8 +370,10 @@ const AuthUI = (() => {
     });
   }
 
-  // ----- Mot de passe oublié : numéro → code reçu par e-mail → nouveau code -----
-  function afficherRecupTel() {
+  // ----- Mot de passe oublié : numéro → code reçu par e-mail → nouveau mot de passe -----
+  const RENVOIS_MAX = 3;      // 1 envoi + 2 renvois par visite de l'écran (le serveur limite aussi : 3 envois par 10 minutes)
+  const DELAI_RENVOI = 60;    // secondes entre deux envois
+  function afficherRecupTel(prenotice) {
     mode = 'recup-tel';
     shell(`
       <h1>Mot de passe oublié</h1>
@@ -385,34 +383,62 @@ const AuthUI = (() => {
         ${champTel('tel')}
         <div id="zoneRecup" hidden>
           <label class="champ-auth"><span>Code reçu par e-mail</span><input id="codeRecup" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></label>
-          ${champCode('pin', 'Nouveau mot de passe')}
+          <button type="button" class="auth-link" id="renvoyer" disabled>Renvoyer le code</button>
+          ${champCode('pin', 'Nouveau mot de passe', '4 chiffres + 1 majuscule')}
         </div>
         ${submitButton('Envoyer le code')}
       </form>
-      <p class="petit" id="aideRecup">Pas d’adresse e-mail enregistrée ? Contactez le support, ou demandez à votre patron.</p>
+      <p class="petit" id="aideRecup">Pas d’adresse e-mail enregistrée ? Contactez le support : support@evobuskin.com</p>
       <button class="auth-link" id="backLogin">← Retour à la connexion</button>
     `);
     brancherCode('pin'); brancherTel('tel');
-    let envoye = false;
-    $('#backLogin').addEventListener('click', afficherConnexion);
+    let envoye = false, nbEnvois = 0, minuteur = null, reste = 0;
+    const btnRenvoi = $('#renvoyer');
+    const majRenvoi = () => {
+      if (!btnRenvoi) return;
+      if (nbEnvois >= RENVOIS_MAX) { btnRenvoi.disabled = true; btnRenvoi.textContent = 'Nombre maximum d’envois atteint. Réessayez plus tard.'; return; }
+      btnRenvoi.disabled = reste > 0;
+      btnRenvoi.textContent = reste > 0 ? 'Renvoyer le code (' + reste + ' s)' : 'Renvoyer le code (' + (RENVOIS_MAX - nbEnvois) + ' restant' + (RENVOIS_MAX - nbEnvois > 1 ? 's' : '') + ')';
+    };
+    const lancerDelai = () => { reste = DELAI_RENVOI; clearInterval(minuteur); minuteur = setInterval(() => { reste--; if (reste <= 0) clearInterval(minuteur); majRenvoi(); }, 1000); majRenvoi(); };
+    const envoyer = async (numero) => {
+      const r = await Auth.recupDebut(numero);
+      if (!r || !r.masque) {
+        notice('Aucune adresse e-mail de récupération n’est enregistrée pour ce numéro. Contactez le support : support@evobuskin.com', 'erreur');
+        return false;
+      }
+      nbEnvois++; envoye = true;
+      $('#zoneRecup').hidden = false; $('#tel').readOnly = true; $('#authSubmit').textContent = 'Enregistrer le nouveau mot de passe';
+      notice('Le code de confirmation a été envoyé à l’adresse ' + r.masque + '. Entrez-le ci-dessous avec votre nouveau mot de passe. Regardez aussi dans les courriers indésirables.', 'succes');
+      lancerDelai();
+      return true;
+    };
+    $('#backLogin').addEventListener('click', () => { clearInterval(minuteur); afficherConnexion(); });
+    btnRenvoi.addEventListener('click', async () => {
+      if (busy || reste > 0 || nbEnvois >= RENVOIS_MAX) return;
+      let numero; try { numero = lireNumero($('#tel').value); } catch (err) { return notice(err.message, 'erreur'); }
+      busy = true; btnRenvoi.disabled = true;
+      try { await envoyer(numero); } catch (err) { notice(errorText(err), 'erreur'); if (err.code === 'BLOQUE') { nbEnvois = RENVOIS_MAX; } majRenvoi(); }
+      finally { busy = false; }
+    });
     $('#recupForm').addEventListener('submit', async (e) => {
       e.preventDefault(); if (busy) return;
       let numero; try { numero = lireNumero($('#tel').value); } catch (err) { return notice(err.message, 'erreur'); }
       busy = true; $('#authSubmit').disabled = true; notice('');
       try {
         if (!envoye) {
-          await Auth.recupDebut(numero); envoye = true;
-          $('#zoneRecup').hidden = false; $('#tel').readOnly = true; $('#authSubmit').textContent = 'Enregistrer le nouveau mot de passe';
-          notice('Si une adresse e-mail est enregistrée pour ce numéro, un code vient d’y être envoyé. Entrez-le ci-dessous avec votre nouveau mot de passe.', 'succes');
+          await envoyer(numero);
         } else {
           const pb = verifierCode($('#pin').value); if (pb) throw Object.assign(new Error(pb), { evo: true });
           const session = await Auth.recupFin(numero, $('#codeRecup').value, $('#pin').value);
+          clearInterval(minuteur);
           marquerCompte(); AuthHorsLigne.effacerEssais(); await AuthHorsLigne.memoriser(Auth.emailTech(numero), $('#pin').value, session.user);
           await Chargeur.pendant(async () => { await App.apresAuthentification(Auth.getSession() || session); }, 'Ouverture de votre boutique…');
         }
       } catch (err) { notice(errorText(err), 'erreur'); }
       finally { busy = false; if ($('#authSubmit')) $('#authSubmit').disabled = false; }
     });
+    if (prenotice) notice(prenotice, 'erreur');
   }
 
   function afficherRecuperation() {

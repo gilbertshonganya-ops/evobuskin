@@ -13,9 +13,9 @@ const VueCompte = {
       '<div class="ligne-flex"><span class="petit">Rôle</span><b>' + (App.estPatron() ? 'Patron' : 'Vendeur') + '</b></div></div>' +
       '<div class="carte"><h3>' + (tel ? 'Changer mon mot de passe' : 'Changer mon mot de passe') + '</h3>' +
       '<p class="petit">Il vous servira à vous connecter, avec Internet comme sans Internet.' + (App.estPatron() ? '' : ' Votre patron verra ce changement dans son journal d’activité.') + '</p>' +
-      '<label class="champ"><span>' + (tel ? 'Mot de passe actuel' : 'Mot de passe actuel') + '</span><input id="mcAncien" type="password" autocomplete="current-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
-      '<label class="champ"><span>' + (tel ? 'Nouveau mot de passe' : 'Nouveau mot de passe') + '</span><input id="mcNouveau" type="password" autocomplete="new-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
-      '<label class="champ"><span>' + (tel ? 'Confirmer le nouveau mot de passe' : 'Confirmer le nouveau mot de passe') + '</span><input id="mcConfirm" type="password" autocomplete="new-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
+      '<label class="champ"><span>' + (tel ? 'Mot de passe actuel' : 'Mot de passe actuel') + '</span><input id="mcAncien" type="password" autocomplete="current-password"' + (tel ? ' maxlength="5" autocapitalize="off"' : '') + '></label>' +
+      '<label class="champ"><span>' + (tel ? 'Nouveau mot de passe' : 'Nouveau mot de passe') + '</span><input id="mcNouveau" type="password" autocomplete="new-password"' + (tel ? ' maxlength="5" autocapitalize="off"' : '') + '></label>' +
+      '<label class="champ"><span>' + (tel ? 'Confirmer le nouveau mot de passe' : 'Confirmer le nouveau mot de passe') + '</span><input id="mcConfirm" type="password" autocomplete="new-password"' + (tel ? ' maxlength="5" autocapitalize="off"' : '') + '></label>' +
       '<label class="champ" id="mcCodeZone" hidden><span>Code de sécurité à 6 chiffres</span><input id="mcCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>' +
       '<p class="petit">' + (tel ? '5 caractères : 4 chiffres et 1 lettre majuscule (exemple : 4827K).' : '12 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.') + '</p>' +
       '<div class="bandeau rouge" id="mcErreur" hidden></div>' +

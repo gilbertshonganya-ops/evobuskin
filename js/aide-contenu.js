@@ -40,7 +40,7 @@ const AIDE_CONTENU = {
         intro: 'Un vendeur ne peut pas créer de boutique : il rejoint celle de son patron grâce à un code d’invitation à usage unique.',
         etapes: [
           'Demandez à votre patron de vous envoyer l’invitation (un <b>lien</b> et un <b>code</b>, souvent par WhatsApp).',
-          'Ouvrez l’application EvoBuskin (installée depuis le Play Store) puis touchez [[Créer un compte]].',
+          'Ouvrez l’application EvoBuskin (sur <b>app.evobuskin.com</b>) puis touchez [[Créer un compte]].',
           'Choisissez la carte [[Vendeur]] (« Je rejoins une boutique avec une invitation »).',
           'Remplissez {{Nom complet}}, {{Adresse email}} et {{Code d’invitation}} (collez le code reçu).',
           'Choisissez votre mot de passe (12 caractères minimum, majuscule, minuscule, chiffre, caractère spécial) et répétez-le.',
@@ -71,11 +71,11 @@ const AIDE_CONTENU = {
 
       { id: 'installer', t: 'Installer et mettre à jour l’application', pub: 'tous', mots: 'installer play store télécharger application mise à jour android téléphone',
         etapes: [
-          'Sur votre téléphone Android, ouvrez le <b>Play Store</b>.',
-          'Tapez <b>EvoBuskin</b> dans la recherche et touchez l’application.',
-          'Touchez [[Installer]] et attendez la fin du téléchargement.',
-          'Touchez [[Ouvrir]], ou l’icône <b>EvoBuskin</b> apparue sur votre écran d’accueil.',
-          'Pour les mises à jour : Play Store → votre photo de profil → [[Gérer les applications et l’appareil]] → [[Mises à jour disponibles]] → [[Mettre à jour]] à côté d’EvoBuskin. Vous pouvez aussi activer la mise à jour automatique sur la page de l’application.'
+          'Sur votre téléphone ou votre ordinateur, ouvrez votre navigateur et allez sur <b>app.evobuskin.com</b>.',
+          'Connectez-vous avec votre numéro et votre mot de passe.',
+          'Pour l’avoir comme une application : dans le menu du navigateur, touchez [[Ajouter à l’écran d’accueil]] (ou [[Installer l’application]]).',
+          'Touchez l’icône <b>EvoBuskin</b> apparue sur votre écran d’accueil.',
+          'Pour les mises à jour : l’application web se met à jour toute seule. Fermez-la complètement puis rouvrez-la, ou actualisez la page, pour avoir la dernière version.'
         ],
         astuce: 'Gardez l’application à jour : chaque version apporte des améliorations et des corrections. Vos données ne sont pas perdues lors d’une mise à jour.' },
 
@@ -723,7 +723,7 @@ const AIDE_CONTENU = {
           'Les écrans s’affichent d’abord avec les données déjà présentes sur le téléphone ; la mise à jour se fait ensuite en arrière-plan. Attendez quelques secondes.',
           'Vérifiez le voyant en haut à droite : si vous êtes sans Internet, l’application travaille avec ce qu’elle a.',
           'Passez de Wi-Fi à données mobiles (ou inversement), puis touchez [[Réessayer]] si ce bouton apparaît.',
-          'Fermez complètement l’application et rouvrez-la. Vérifiez aussi sur le Play Store qu’aucune mise à jour n’est disponible.',
+          'Fermez complètement l’application et rouvrez-la. Actualisez aussi la page (ou rouvrez app.evobuskin.com) pour avoir la dernière version.',
           'Si le problème persiste, utilisez le formulaire « Contacter le support » en bas de cette Aide.'
         ] },
 

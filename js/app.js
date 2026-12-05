@@ -71,7 +71,7 @@ const App = {
     $('#chargement').hidden = true;
     $('#app').hidden = false;
     const recoveryToken = window.AuthUI?.recupererTokenDeRecuperation?.();
-    if (recoveryToken) { AuthUI.afficherNouveauMotDePasse(recoveryToken); return; }
+    if (recoveryToken) { try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} AuthUI.afficherRecupTel('Les liens ne sont plus utilisés. Entrez votre numéro : nous vous envoyons un code à saisir ici.'); return; }
     Abonnement.lireRetourPaiement();
     await this.restaurerSession();
   },
@@ -101,6 +101,37 @@ const App = {
     // Ils pourront éventuellement être conservés plus tard comme verrouillage local
     // après authentification, mais jamais comme preuve d'identité côté serveur.
     $('#nomBoutique').textContent = r.nomBoutique || 'EvoBuskin';
+  },
+
+  // ===== Suspension : contrôle de l'accès =====
+  async verifierAcces(userId) {
+    const cle = 'evo_acces_bloque_' + userId;
+    let statut = null;
+    if (navigator.onLine) {
+      try { const r = await CloudDB.rpc('app_access_status', {}); statut = r && r.status; } catch (_) { statut = null; }
+      try { if (statut === 'ok') localStorage.removeItem(cle); else if (statut) localStorage.setItem(cle, statut); } catch (_) {}
+    } else {
+      try { statut = localStorage.getItem(cle) || 'ok'; } catch (_) { statut = 'ok'; }
+    }
+    if (statut && statut !== 'ok') { this.afficherBlocage(statut); return true; }
+    return false;
+  },
+  surveillerAcces(userId) {
+    if (this._accesSurveille) return; this._accesSurveille = true;
+    const test = async () => { if (!this.role || !navigator.onLine || document.hidden) return; await this.verifierAcces(userId); };
+    document.addEventListener('visibilitychange', test);
+    window.addEventListener('online', test);
+    setInterval(test, 5 * 60 * 1000);
+  },
+  afficherBlocage(statut) {
+    this.role = null; this.businessId = null;
+    const texte = statut === 'business_suspended' ? 'La boutique est suspendue.' : 'Votre compte est suspendu.';
+    let e = document.getElementById('ecranBloque');
+    if (!e) { e = document.createElement('div'); e.id = 'ecranBloque'; document.body.appendChild(e); }
+    e.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif';
+    e.innerHTML = '<div style="max-width:340px"><div style="font-size:3rem">🔒</div><h2 style="margin:8px 0">Accès suspendu</h2><p style="color:#444;line-height:1.5">' + texte + '<br>Contactez le support :<br><b>support@evobuskin.com</b><br><b>+243 895006995</b></p><button id="bloqueOk" style="margin-top:14px;padding:12px 22px;border:0;border-radius:10px;background:#1f6feb;color:#fff;font-size:1rem">Se déconnecter</button></div>';
+    document.getElementById('bloqueOk').onclick = async () => { try { await Auth.signOut(); } catch (_) {} location.reload(); };
+    try { Auth.signOut(); } catch (_) {}
   },
 
   async sauverReglage(cle, valeur) {
@@ -257,6 +288,9 @@ const App = {
         return;
       }
     }
+    // Compte ou boutique suspendus par l'administration : plus aucun accès (en ligne comme hors ligne)
+    if (await this.verifierAcces(user.id)) return;
+    this.surveillerAcces(user.id);
     SyncManager.configure(this.businessId);
     this.reglages.nomBoutique = profile.business_name || this.reglages.nomBoutique;
     $('#nomBoutique').textContent = this.reglages.nomBoutique || 'EvoBuskin';
@@ -353,7 +387,7 @@ const App = {
     const tel = Auth.estTel(email);
     const f = ouvrirFenetre('Reconnexion au serveur',
       '<p class="petit">Entrez votre ' + (tel ? 'mot de passe' : 'mot de passe') + ' pour envoyer vos ventes et mettre à jour vos données.</p>' +
-      '<label class="champ"><span>' + (tel ? 'Mot de passe' : 'Mot de passe') + '</span><input id="rcMdp" type="password" autocomplete="current-password"' + (tel ? ' maxlength="5" autocapitalize="characters"' : '') + '></label>' +
+      '<label class="champ"><span>' + (tel ? 'Mot de passe' : 'Mot de passe') + '</span><input id="rcMdp" type="password" autocomplete="current-password"' + (tel ? ' maxlength="5" autocapitalize="off"' : '') + '></label>' +
       '<div class="bandeau rouge" id="rcErr" hidden></div><button class="btn" id="rcOk">Se reconnecter</button>');
     $('#rcOk', f.el).addEventListener('click', async () => {
       const mdp = $('#rcMdp', f.el).value;

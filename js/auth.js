@@ -28,6 +28,7 @@ const Auth = (() => {
   function affichage(id) { return estTel(id) ? formaterNumero(numeroDe(id)) : String(id || ''); }
   const MESSAGES_EVO = {
     PHONE_CHANGE_EMAIL: 'Cette adresse e-mail n’est pas celle confirmée sur ce compte.', EMAIL_REQUIRED: 'Ajoutez et confirmez d’abord une adresse e-mail de récupération.',
+    SUSPENDED: 'Ce compte est suspendu. Contactez le support : support@evobuskin.com ou +243 895006995.', REASON_REQUIRED: 'Indiquez un motif (5 caractères minimum).', PERMISSION_DENIED: 'Vous n’avez pas la permission pour cette action.',
     INVALID: 'Invalid login credentials', AAL2_REQUIRED: 'AAL2_REQUIRED',
     PHONE_INVALID: 'Numéro invalide. Tapez les 9 chiffres de votre numéro (ex. 812 345 678).', PHONE_EXISTS: 'Un compte existe déjà avec ce numéro. Appuyez sur « Me connecter ».',
     PIN_FORMAT: 'Le mot de passe doit avoir 5 caractères : 4 chiffres et 1 lettre majuscule (exemple : 4827K).',
